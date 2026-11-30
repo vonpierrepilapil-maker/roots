@@ -41,43 +41,44 @@ export default function Header({
     <header
       className="roots-header"
       style={{
-        padding: "10px 18px",
+        padding: "12px 22px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        borderBottom: "1px solid #DFE7DD",
-        background: "#FFFFFF",
+        borderBottom: "1px solid #0F2318",
+        background: "linear-gradient(135deg, #132A1E 0%, #1B3A2B 60%, #234B37 100%)",
+        color: "#FFFFFF",
         flexWrap: "wrap",
-        gap: 10,
-        boxShadow: "0 1px 3px rgba(0, 0, 0, 0.03)",
+        gap: 12,
+        boxShadow: "0 4px 14px rgba(19, 42, 30, 0.18)",
       }}
     >
       {/* Brand */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
         <div
           style={{
-            width: 36,
-            height: 36,
+            width: 38,
+            height: 38,
             borderRadius: 10,
-            background: "linear-gradient(135deg, #1B3A2B 0%, #2F6F4E 100%)",
+            background: "rgba(167, 243, 208, 0.14)",
+            border: "1px solid rgba(167, 243, 208, 0.28)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 2px 8px rgba(27, 58, 43, 0.2)",
             flexShrink: 0,
           }}
         >
-          <TreePine size={19} color="#A7F3D0" />
+          <TreePine size={20} color="#A7F3D0" />
         </div>
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
             <span
               style={{
                 fontFamily: "'Fraunces', serif",
-                fontSize: 20,
+                fontSize: 21,
                 fontWeight: 700,
                 letterSpacing: "-0.01em",
-                color: "#16281E",
+                color: "#FFFFFF",
                 lineHeight: 1,
               }}
             >
@@ -87,12 +88,12 @@ export default function Header({
               style={{
                 fontSize: 9.5,
                 fontWeight: 700,
-                padding: "2px 6px",
+                padding: "2px 7px",
                 borderRadius: 999,
-                background: "#E8F5E9",
-                color: "#2E7D32",
-                border: "1px solid #C8E6C9",
-                letterSpacing: "0.04em",
+                background: "rgba(167, 243, 208, 0.18)",
+                color: "#A7F3D0",
+                border: "1px solid rgba(167, 243, 208, 0.35)",
+                letterSpacing: "0.05em",
                 textTransform: "uppercase",
               }}
             >
@@ -108,7 +109,7 @@ export default function Header({
                 gap: 4,
                 fontSize: 10,
                 fontWeight: 600,
-                padding: "2px 7px",
+                padding: "2px 8px",
                 borderRadius: 999,
                 background: dbBadgeMeta.bg,
                 color: dbBadgeMeta.color,
@@ -121,7 +122,7 @@ export default function Header({
               {dbBadgeMeta.label}
             </button>
           </div>
-          <div style={{ fontSize: 11, color: "#5F7166", marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: "#B8D4C2", marginTop: 2 }}>
             CENRO Ormoc &amp; WLC Reforestation AI
           </div>
         </div>
@@ -131,10 +132,11 @@ export default function Header({
       <nav
         style={{
           display: "flex",
-          background: "#F2F6F1",
-          borderRadius: 10,
+          background: "rgba(255, 255, 255, 0.1)",
+          border: "1px solid rgba(255, 255, 255, 0.14)",
+          borderRadius: 11,
           padding: 3,
-          gap: 2,
+          gap: 3,
           flexWrap: "wrap",
         }}
         aria-label="Platform navigation"
@@ -156,18 +158,18 @@ export default function Header({
                 display: "flex",
                 alignItems: "center",
                 gap: 5,
-                padding: "6px 10px",
+                padding: "6px 11px",
                 borderRadius: 8,
                 fontSize: 12,
-                fontWeight: isActive ? 600 : 500,
+                fontWeight: isActive ? 700 : 500,
                 background: isActive ? "#FFFFFF" : "transparent",
-                color: isActive ? "#1B3A2B" : "#5B6B60",
-                boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.06)" : "none",
+                color: isActive ? "#152E20" : "#E2EFE6",
+                boxShadow: isActive ? "0 2px 6px rgba(0,0,0,0.16)" : "none",
                 whiteSpace: "nowrap",
                 transition: "all 0.15s ease",
               }}
             >
-              <Icon size={13.5} color={isActive ? "#2F6F4E" : "#71807A"} />
+              <Icon size={13.5} color={isActive ? "#2F6F4E" : "#A7F3D0"} />
               {label}
             </button>
           );

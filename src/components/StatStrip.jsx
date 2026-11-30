@@ -8,8 +8,9 @@ export default function StatStrip({ counts, treesPledged, carbonPledged, stormwa
       style={{
         display: "grid",
         gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-        background: "#FFFFFF",
-        borderBottom: "1px solid #DFE7DD",
+        background: "linear-gradient(180deg, #FFFFFF 0%, #F7FAF6 100%)",
+        borderBottom: "1px solid #D8E4D5",
+        boxShadow: "0 2px 6px rgba(21, 46, 32, 0.04)",
       }}
     >
       <StatItem
