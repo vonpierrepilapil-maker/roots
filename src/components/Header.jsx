@@ -12,6 +12,8 @@ import {
   QrCode,
   Radio,
   Database,
+  LogIn,
+  LogOut,
 } from "lucide-react";
 
 export default function Header({
@@ -24,6 +26,9 @@ export default function Header({
   onOpenAbout,
   dbStatus = "offline",
   onOpenSupabaseModal,
+  authUser = null,
+  onOpenAuthModal,
+  onSignOut,
 }) {
   const dbBadgeMeta =
     dbStatus === "live"
@@ -171,7 +176,7 @@ export default function Header({
 
       {/* Right Controls: Role Switcher & Utility Actions */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        {/* Role Switcher */}
+        {/* Role Switcher (locked to authenticated role when signed in) */}
         <div
           style={{
             display: "flex",
@@ -184,7 +189,8 @@ export default function Header({
           }}
         >
           <button
-            onClick={() => setRole("submitter")}
+            onClick={() => !authUser && setRole("submitter")}
+            disabled={Boolean(authUser && role !== "submitter")}
             className="roots-btn"
             style={{
               display: "flex",
@@ -199,13 +205,14 @@ export default function Header({
               whiteSpace: "nowrap",
               transition: "all 0.15s ease",
             }}
-            title="Switch to Resident / WLC / NGO Submitter role"
+            title={authUser ? "Role managed by Supabase Auth" : "Switch to Resident / WLC / NGO Submitter role"}
           >
             <Users size={12.5} />
             Resident / NGO
           </button>
           <button
-            onClick={() => setRole("reviewer")}
+            onClick={() => !authUser && setRole("reviewer")}
+            disabled={Boolean(authUser && role !== "reviewer")}
             className="roots-btn"
             style={{
               display: "flex",
@@ -220,12 +227,59 @@ export default function Header({
               whiteSpace: "nowrap",
               transition: "all 0.15s ease",
             }}
-            title="Switch to CENRO City Forester Reviewer role"
+            title={authUser ? "Role managed by Supabase Auth" : "Switch to CENRO City Forester Reviewer role"}
           >
             <Building2 size={12.5} />
             City Forester
           </button>
         </div>
+
+        {/* Supabase Auth Sign-In / Sign-Out */}
+        {onOpenAuthModal && (
+          authUser ? (
+            <button
+              onClick={onSignOut}
+              className="roots-btn icon-action-btn"
+              title={`Signed in as ${authUser.email} — Click to sign out`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "6px 9px",
+                borderRadius: 8,
+                background: "#E8F5E9",
+                border: "1px solid #B2DFC5",
+                fontSize: 11.5,
+                color: "#1B3A2B",
+                fontWeight: 600,
+              }}
+            >
+              <LogOut size={13} />
+              <span className="hidden-mobile">Sign Out</span>
+            </button>
+          ) : (
+            <button
+              onClick={onOpenAuthModal}
+              className="roots-btn icon-action-btn"
+              title="Sign in with Supabase Auth"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "6px 9px",
+                borderRadius: 8,
+                background: "#F5F8F4",
+                border: "1px solid #DCE6D8",
+                fontSize: 11.5,
+                color: "#1B3A2B",
+                fontWeight: 600,
+              }}
+            >
+              <LogIn size={13} />
+              <span className="hidden-mobile">Sign In</span>
+            </button>
+          )
+        )}
 
         {/* Action icons */}
         <div style={{ display: "flex", alignItems: "center", gap: 5 }}>

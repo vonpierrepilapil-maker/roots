@@ -10,6 +10,7 @@ import {
   Plus,
   ScanLine,
   Award,
+  Printer,
 } from "lucide-react";
 
 export default function VolunteerModule({
@@ -155,6 +156,39 @@ export default function VolunteerModule({
   }
 
   const totalServiceHours = attendance.reduce((sum, a) => sum + Number(a.hoursCredited || 0), 0);
+
+  function handlePrintCertificate(att) {
+    const win = window.open("", "_blank", "width=760,height=560");
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(`
+      <html>
+        <head><title>WLC NSTP Service Certificate — ${att.volunteerName}</title></head>
+        <body style="font-family: Georgia, serif; padding: 48px; text-align: center; border: 8px double #1B3A2B; margin: 24px;">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #2F6F4E; font-weight: bold;">WESTERN LEYTE COLLEGE OF ORMOC CITY · CENRO ORMOC</div>
+          <h1 style="font-size: 30px; color: #18261E; margin: 18px 0 8px;">Certificate of Civic Reforestation Service</h1>
+          <p style="font-size: 15px; color: #4A5A50;">This certifies that</p>
+          <h2 style="font-size: 26px; color: #1B3A2B; margin: 10px 0;">${att.volunteerName}</h2>
+          <p style={{fontSize:14}}>${att.studentId} · ${att.organization}</p>
+          <p style="font-size: 15px; color: #2E3B33; max-width: 540px; margin: 20px auto; line-height: 1.6;">
+            has completed <strong>${att.hoursCredited} verified service hours</strong> in the
+            <strong>${activeEvent?.title || "Ormoc City Reforestation Drive"}</strong>
+            (${activeEvent?.barangay || "Ormoc City, Leyte"}), verified via ROOTS QR Attendance Token
+            <code>${att.qrCodePayload}</code>.
+          </p>
+          <div style="margin-top: 44px; display: flex; justify-content: space-around; font-size: 13px; color: #5A6B60;">
+            <div>_______________________<br/>CENRO Ormoc Forester</div>
+            <div>_______________________<br/>WLC NSTP-CWTS Coordinator</div>
+          </div>
+        </body>
+      </html>
+    `);
+    win.document.close();
+    win.focus();
+    win.print();
+  }
 
   return (
     <div className="roots-page-container" style={{ flex: 1, overflowY: "auto", padding: "28px 36px", background: "#F5F8F4" }}>
@@ -526,11 +560,30 @@ export default function VolunteerModule({
                         {att.organization} · QR: <code>{att.qrCodePayload}</code>
                       </div>
                     </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
+                    <div style={{ textAlign: "right", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
                       <div style={{ fontWeight: 700, fontSize: 13, color: "#2F6F4E" }}>
                         +{att.hoursCredited} hrs
                       </div>
-                      <div style={{ fontSize: 10.5, color: "#8A9A90" }}>Verified</div>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintCertificate(att)}
+                        className="roots-btn"
+                        title="Print WLC NSTP Service Certificate"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 3,
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: "#1B3A2B",
+                          background: "#EDF5EB",
+                          border: "1px solid #C4DFC0",
+                          padding: "2px 7px",
+                          borderRadius: 5,
+                        }}
+                      >
+                        <Printer size={11} /> Certificate
+                      </button>
                     </div>
                   </div>
                 ))}

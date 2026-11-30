@@ -22,8 +22,11 @@ CREATE TABLE IF NOT EXISTS public.parcels (
   stormwater_priority TEXT NOT NULL DEFAULT 'Moderate',
   max_area_m2 INTEGER NOT NULL DEFAULT 800,
   is_custom BOOLEAN NOT NULL DEFAULT FALSE,
+  polygon_geojson JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.parcels ADD COLUMN IF NOT EXISTS polygon_geojson JSONB;
 
 -- 2. SPECIES (Philippine & Ormoc Native Reforestation Species Catalog)
 CREATE TABLE IF NOT EXISTS public.species (
@@ -114,8 +117,26 @@ CREATE TABLE IF NOT EXISTS public.drone_surveys (
   ndvi_health_index NUMERIC(4,2) NOT NULL DEFAULT 0.72,
   estimated_carbon_kg NUMERIC(8,2) NOT NULL DEFAULT 0,
   notes TEXT NOT NULL DEFAULT '',
+  photo_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.drone_surveys ADD COLUMN IF NOT EXISTS photo_url TEXT;
+
+-- Optional Supabase Storage bucket for field canopy photos
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('canopy-photos', 'canopy-photos', true)
+ON CONFLICT (id) DO NOTHING;
+
+DO $$
+BEGIN
+  DROP POLICY IF EXISTS "Public read canopy-photos" ON storage.objects;
+  CREATE POLICY "Public read canopy-photos" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'canopy-photos');
+  DROP POLICY IF EXISTS "Public insert canopy-photos" ON storage.objects;
+  CREATE POLICY "Public insert canopy-photos" ON storage.objects FOR INSERT TO anon, authenticated WITH CHECK (bucket_id = 'canopy-photos');
+EXCEPTION
+  WHEN undefined_table OR insufficient_privilege THEN NULL;
+END $$;
 
 -- Updated-at trigger for proposals
 CREATE OR REPLACE FUNCTION public.set_updated_at()

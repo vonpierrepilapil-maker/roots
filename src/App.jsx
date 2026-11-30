@@ -11,6 +11,7 @@ import ImpactDashboard from "./components/ImpactDashboard.jsx";
 import SpeciesCatalog from "./components/SpeciesCatalog.jsx";
 import AboutModal from "./components/AboutModal.jsx";
 import SupabaseSetupModal from "./components/SupabaseSetupModal.jsx";
+import AuthModal from "./components/AuthModal.jsx";
 import Toast from "./components/Toast.jsx";
 
 import { PARCELS } from "./data/parcels.js";
@@ -32,6 +33,7 @@ import {
   exportProposalReport,
 } from "./utils/storage.js";
 import {
+  supabase,
   isSupabaseConfigured,
 } from "./lib/supabase.js";
 import {
@@ -81,6 +83,8 @@ export default function App() {
 
   // Modals & Notifications
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
   const [toast, setToast] = useState(null);
 
   const syncSeqRef = useRef(0);
@@ -227,10 +231,22 @@ export default function App() {
     return res;
   }, [updatePendingSync]);
 
-  // Hydrate from Supabase on mount
+  // Hydrate from Supabase & restore Auth session on mount
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     syncFromCloud(true);
+    if (supabase?.auth) {
+      supabase.auth.getSession().then(({ data }) => {
+        const user = data?.session?.user || null;
+        if (user) {
+          setAuthUser(user);
+          const userRole = user.user_metadata?.role;
+          if (userRole === "reviewer" || userRole === "submitter") {
+            setRole(userRole);
+          }
+        }
+      });
+    }
   }, [syncFromCloud]);
 
   // Subscribe to Realtime updates whenever live connection is active
@@ -245,7 +261,27 @@ export default function App() {
         syncFromCloud(true);
       }, 400);
     });
-    return () => {
+    function handleAuthSuccess(user) {
+    setAuthUser(user);
+    const userRole = user?.user_metadata?.role;
+    if (userRole === "reviewer" || userRole === "submitter") {
+      setRole(userRole);
+    }
+    setToast({
+      message: `Signed in as ${user?.user_metadata?.full_name || user?.email || "ROOTS User"}.`,
+      type: "success",
+    });
+  }
+
+  async function handleSignOut() {
+    if (supabase?.auth) {
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    setToast({ message: "Signed out. Switched back to Demo Role Switcher mode.", type: "info" });
+  }
+
+  return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
       unsubscribe();
     };
@@ -276,7 +312,27 @@ export default function App() {
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(timer);
+    function handleAuthSuccess(user) {
+    setAuthUser(user);
+    const userRole = user?.user_metadata?.role;
+    if (userRole === "reviewer" || userRole === "submitter") {
+      setRole(userRole);
+    }
+    setToast({
+      message: `Signed in as ${user?.user_metadata?.full_name || user?.email || "ROOTS User"}.`,
+      type: "success",
+    });
+  }
+
+  async function handleSignOut() {
+    if (supabase?.auth) {
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    setToast({ message: "Signed out. Switched back to Demo Role Switcher mode.", type: "info" });
+  }
+
+  return () => clearTimeout(timer);
   }, [toast]);
 
   // Combined Parcels (Ormoc standard + custom GPS pins)
@@ -749,6 +805,26 @@ export default function App() {
     });
   }
 
+  function handleAuthSuccess(user) {
+    setAuthUser(user);
+    const userRole = user?.user_metadata?.role;
+    if (userRole === "reviewer" || userRole === "submitter") {
+      setRole(userRole);
+    }
+    setToast({
+      message: `Signed in as ${user?.user_metadata?.full_name || user?.email || "ROOTS User"}.`,
+      type: "success",
+    });
+  }
+
+  async function handleSignOut() {
+    if (supabase?.auth) {
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    setToast({ message: "Signed out. Switched back to Demo Role Switcher mode.", type: "info" });
+  }
+
   return (
     <div
       className="roots-shell"
@@ -780,6 +856,13 @@ export default function App() {
         onPushLocalToCloud={handlePushLocalToCloud}
       />
 
+      {/* Supabase Auth Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
+      />
+
       {/* Top Header */}
       <Header
         activeTab={activeTab}
@@ -791,6 +874,9 @@ export default function App() {
         onOpenAbout={() => setIsAboutOpen(true)}
         dbStatus={dbStatus}
         onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
+        authUser={authUser}
+        onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        onSignOut={handleSignOut}
       />
 
       {/* Ecological KPI Strip */}

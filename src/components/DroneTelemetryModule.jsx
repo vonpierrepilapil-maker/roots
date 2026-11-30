@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Radio, Camera, TreePine, Activity, Plus, CheckCircle2, Upload } from "lucide-react";
+import { uploadCanopyPhoto } from "../services/rootsRepository.js";
 
 /**
  * Pure-software BSIT Computer Vision helper:
@@ -54,6 +55,7 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
   const [canopyCoveragePct, setCanopyCoveragePct] = useState(32.5);
   const [ndviHealthIndex, setNdviHealthIndex] = useState(0.78);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState(null);
   const [photoAnalysisNote, setPhotoAnalysisNote] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -95,6 +97,7 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
   function handlePhotoUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setSelectedPhotoFile(file);
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result || "");
@@ -115,9 +118,17 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
     reader.readAsDataURL(file);
   }
 
-  function handleSubmitSurvey(e) {
+  async function handleSubmitSurvey(e) {
     e.preventDefault();
     if (!activeProposal) return;
+
+    let uploadedUrl = photoPreviewUrl || "";
+    if (selectedPhotoFile) {
+      const upRes = await uploadCanopyPhoto(selectedPhotoFile);
+      if (upRes?.ok && upRes.publicUrl) {
+        uploadedUrl = upRes.publicUrl;
+      }
+    }
 
     const planted = Math.max(1, Math.round(Number(saplingsPlanted) || 1));
     const surviving = Math.min(planted, Math.max(0, Math.round(Number(saplingsSurviving) || 0)));
@@ -148,9 +159,13 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
         notes.trim() ||
         photoAnalysisNote ||
         `Field survival & canopy audit over ${activeProposal.name} (${activeProposal.barangay}).`,
+      photoUrl: uploadedUrl,
     });
 
     setNotes("");
+    setSelectedPhotoFile(null);
+    setPhotoPreviewUrl("");
+    setPhotoAnalysisNote("");
   }
 
   return (
@@ -507,6 +522,13 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
                       <div style={{ fontSize: 12, color: "#4A5A50", lineHeight: 1.45, background: "#FFFFFF", padding: "8px 10px", borderRadius: 6, border: "1px solid #E5EDE3" }}>
                         {s.notes}
                       </div>
+                    )}
+                    {s.photoUrl && (
+                      <img
+                        src={s.photoUrl}
+                        alt={`Canopy audit ${s.surveyDate}`}
+                        style={{ marginTop: 8, maxHeight: 120, borderRadius: 7, objectFit: "cover", border: "1px solid #D5E2D2" }}
+                      />
                     )}
                   </div>
                 ))}

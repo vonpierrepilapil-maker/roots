@@ -26,6 +26,7 @@ function mapParcelFromDb(row) {
     stormwaterPriority: row.stormwater_priority || "Moderate",
     maxAreaM2: Number(row.max_area_m2 ?? 850),
     isCustom: Boolean(row.is_custom),
+    polygonGeoJson: Array.isArray(row.polygon_geojson) ? row.polygon_geojson : undefined,
   };
 }
 
@@ -46,6 +47,7 @@ function mapParcelToDb(parcel) {
     stormwater_priority: parcel.stormwaterPriority || "Moderate",
     max_area_m2: Math.round(parcel.maxAreaM2 ?? 850),
     is_custom: Boolean(parcel.isCustom),
+    polygon_geojson: Array.isArray(parcel.polygonGeoJson) ? parcel.polygonGeoJson : null,
   };
 }
 
@@ -171,6 +173,7 @@ function mapSurveyFromDb(row) {
     ndviHealthIndex: Number(row.ndvi_health_index ?? 0.72),
     estimatedCarbonKg: Number(row.estimated_carbon_kg ?? 0),
     notes: row.notes || "",
+    photoUrl: row.photo_url || "",
   };
 }
 
@@ -189,6 +192,7 @@ function mapSurveyToDb(s) {
     ndvi_health_index: Number(s.ndviHealthIndex ?? 0.72),
     estimated_carbon_kg: Number(s.estimatedCarbonKg ?? 0),
     notes: s.notes || "",
+    photo_url: s.photoUrl || null,
   };
 }
 
@@ -489,6 +493,24 @@ export async function syncResetDemoData(client = supabase, configuredOverride = 
     return await seedInitialOrmocDatabase(client, configured);
   } catch (e) {
     return { ok: false, error: e };
+  }
+}
+
+export async function uploadCanopyPhoto(file, client = supabase, configuredOverride = undefined) {
+  const configured = configuredOverride !== undefined ? configuredOverride : isSupabaseConfigured();
+  if (!configured || !client || !file || !client.storage) return { ok: false };
+  try {
+    const ext = (file.name?.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "");
+    const path = `audits/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const { error } = await client.storage.from("canopy-photos").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (error) return { ok: false, error };
+    const { data } = client.storage.from("canopy-photos").getPublicUrl(path);
+    return { ok: true, publicUrl: data?.publicUrl || "" };
+  } catch (err) {
+    return { ok: false, error: err };
   }
 }
 

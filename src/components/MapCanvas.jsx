@@ -356,6 +356,15 @@ export default function MapCanvas({
       if (isSelected && typeof pin.bringToFront === "function") {
         pin.bringToFront();
       }
+      if (Array.isArray(parcel?.polygonGeoJson) && parcel.polygonGeoJson.length >= 3) {
+        L.polygon(parcel.polygonGeoJson, {
+          color: meta.color,
+          weight: isSelected ? 2.5 : 1.5,
+          fillColor: meta.color,
+          fillOpacity: isSelected ? 0.22 : 0.12,
+          interactive: false,
+        }).addTo(group);
+      }
     });
 
     // 6. Active Hectare Measurement Polygon & Vertices
@@ -453,12 +462,56 @@ export default function MapCanvas({
       stormwaterPriority: sector.stormwaterPriority,
       maxAreaM2: safeAreaM2,
       measuredAreaM2: safeAreaM2,
+      polygonGeoJson: measurePoints.map((pt) => [pt.lat, pt.lng]),
       isCustom: true,
     };
 
     setIsMeasuringHectares(false);
     setMeasurePoints([]);
     onPlaceCustomPin(customParcel);
+  }
+
+  function handleUseMyGps() {
+    if (!navigator.geolocation) {
+      if (onOutOfBoundsClick) onOutOfBoundsClick(0, 0);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        if (!isWithinOrmoc(lat, lng)) {
+          if (onOutOfBoundsClick) onOutOfBoundsClick(lat, lng);
+          return;
+        }
+        const sector = inferOrmocSector(lat, lng);
+        const svgPt = latLngToSvg(lat, lng);
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.flyTo([lat, lng], 16, { duration: 0.6 });
+        }
+        onPlaceCustomPin({
+          id: "custom_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          x: Math.max(20, Math.min(svgPt.x - 55, 770)),
+          y: Math.max(20, Math.min(svgPt.y - 40, 500)),
+          w: 110,
+          h: 80,
+          lat,
+          lng,
+          soil: sector.soil,
+          label: `GPS Pin (${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E)`,
+          barangay: sector.barangay,
+          zone: sector.zone,
+          heatIslandIndex: sector.heatIslandIndex,
+          stormwaterPriority: sector.stormwaterPriority,
+          maxAreaM2: 850,
+          isCustom: true,
+        });
+      },
+      () => {
+        if (onOutOfBoundsClick) onOutOfBoundsClick(0, 0);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   }
 
   // Schematic SVG map click handler (offline vector mode & tests)
@@ -686,6 +739,27 @@ export default function MapCanvas({
                 }}
               >
                 {isMeasuringHectares ? "Cancel Measure" : "Measure Hectare"}
+              </button>
+
+              <button
+                onClick={handleUseMyGps}
+                className="roots-btn"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "6px 11px",
+                  borderRadius: 8,
+                  background: "#FFFFFF",
+                  color: "#1B3A2B",
+                  border: "1px solid #D1DDD0",
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                }}
+                title="Drop a pin at your current device GPS location in Ormoc City"
+              >
+                Use My GPS
               </button>
             </>
           )}
