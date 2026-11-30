@@ -4,6 +4,15 @@
   box-sizing: border-box;
 }
 
+:root {
+  --bg-canvas: #F3F7F1;
+  --surface: #FFFFFF;
+  --forest-deep: #152E20;
+  --forest-mid: #2B6A49;
+  --border-hairline: #D8E4D5;
+  --shadow-card: 0 2px 10px -2px rgba(21, 46, 32, 0.06);
+}
+
 html, body, #root {
   margin: 0;
   padding: 0;
@@ -12,8 +21,21 @@ html, body, #root {
   font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #F5F8F4;
-  color: #18261E;
+  background-color: var(--bg-canvas);
+  color: #16261D;
+}
+
+.roots-page-container {
+  background-image: radial-gradient(rgba(43, 106, 73, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.roots-stat-item {
+  transition: background-color 0.16s ease;
+}
+
+.roots-stat-item:hover {
+  background-color: #F8FBF7;
 }
 
 /* Custom button base */
@@ -22,7 +44,15 @@ html, body, #root {
   border: none;
   font-family: inherit;
   user-select: none;
-  transition: all 0.15s ease-in-out;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.roots-btn:hover:not(:disabled) {
+  transform: translateY(-0.5px);
+}
+
+.roots-btn:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .roots-btn:focus-visible {

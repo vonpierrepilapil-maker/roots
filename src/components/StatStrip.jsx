@@ -76,7 +76,8 @@ function StatItem({ icon: Icon, label, value, accent, subvalue, last }) {
         style={{
           fontFamily: "'Fraunces', serif",
           fontSize: 22,
-          fontWeight: 600,
+          fontWeight: 650,
+          fontVariantNumeric: "tabular-nums",
           color: accent || "#1B2420",
           lineHeight: 1.1,
         }}
