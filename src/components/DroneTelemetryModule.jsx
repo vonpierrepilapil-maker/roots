@@ -1,5 +1,43 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { Radio, Camera, TreePine, Activity, Plus, CheckCircle2 } from "lucide-react";
+import { Radio, Camera, TreePine, Activity, Plus, CheckCircle2, Upload } from "lucide-react";
+
+/**
+ * Pure-software BSIT Computer Vision helper:
+ * Computes Green Canopy Coverage % and Excess Greenness (ExG) vigor index
+ * from any uploaded field photo using HTML5 Canvas pixel analysis.
+ */
+function analyzeFieldPhotoPixels(img) {
+  const canvas = document.createElement("canvas");
+  const maxDim = 240;
+  const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+  canvas.width = Math.max(1, Math.round((img.width || 100) * scale));
+  canvas.height = Math.max(1, Math.round((img.height || 100) * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const totalPixels = data.length / 4;
+  if (totalPixels === 0) return null;
+
+  let greenPixels = 0;
+  let exgSum = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    const exg = 2 * g - r - b;
+    if (exg > 18 && g > r && g > b) {
+      greenPixels++;
+    }
+    exgSum += Math.max(0, Math.min(1, (exg + 255) / 510));
+  }
+
+  const canopyPct = Number(((greenPixels / totalPixels) * 100).toFixed(1));
+  const vigorIndex = Number((exgSum / totalPixels).toFixed(2));
+  return { canopyPct, vigorIndex };
+}
 
 export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDroneSurvey }) {
   const approvedProposals = useMemo(
@@ -8,14 +46,15 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
   );
 
   const [selectedProposalId, setSelectedProposalId] = useState(approvedProposals[0]?.id || "");
-  const [droneModel, setDroneModel] = useState("DJI Mini 3 Pro (4K Orthomosaic)");
-  const [pilotName, setPilotName] = useState("WLC-CENRO Aerial Survey Team");
-  const [surveyDate, setSurveyDate] = useState("2026-11-29");
-  const [altitudeM, setAltitudeM] = useState(45);
+  const [droneModel, setDroneModel] = useState("Smartphone Field Photo + ExG CV");
+  const [pilotName, setPilotName] = useState("WLC BSIT / CENRO Field Auditor");
+  const [surveyDate, setSurveyDate] = useState("2026-12-01");
   const [saplingsPlanted, setSaplingsPlanted] = useState(24);
   const [saplingsSurviving, setSaplingsSurviving] = useState(22);
   const [canopyCoveragePct, setCanopyCoveragePct] = useState(32.5);
   const [ndviHealthIndex, setNdviHealthIndex] = useState(0.78);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
+  const [photoAnalysisNote, setPhotoAnalysisNote] = useState("");
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
@@ -53,6 +92,29 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
         ).toFixed(1)
       : "0.0";
 
+  function handlePhotoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      setPhotoPreviewUrl(dataUrl);
+      const img = new Image();
+      img.onload = () => {
+        const res = analyzeFieldPhotoPixels(img);
+        if (res) {
+          setCanopyCoveragePct(res.canopyPct);
+          setNdviHealthIndex(res.vigorIndex);
+          setPhotoAnalysisNote(
+            `Auto-analyzed "${file.name}": ${res.canopyPct}% green canopy coverage, ${res.vigorIndex} ExG vigor.`
+          );
+        }
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function handleSubmitSurvey(e) {
     e.preventDefault();
     if (!activeProposal) return;
@@ -69,17 +131,13 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
       ndviHealthIndex === "" || !Number.isFinite(Number(ndviHealthIndex))
         ? 0.72
         : Math.min(1, Math.max(0, Number(ndviHealthIndex)));
-    const safeAltitude =
-      altitudeM === "" || !Number.isFinite(Number(altitudeM))
-        ? 45
-        : Math.min(120, Math.max(15, Number(altitudeM)));
 
     onAddDroneSurvey({
       proposalId: activeProposal.id,
       surveyDate: surveyDate || new Date().toISOString().slice(0, 10),
-      droneModel: droneModel.trim() || "DJI Mini 3 Pro",
-      pilotName: pilotName.trim() || "WLC-CENRO Aerial Survey Team",
-      altitudeM: safeAltitude,
+      droneModel: droneModel.trim() || "Smartphone Field Photo + ExG CV",
+      pilotName: pilotName.trim() || "WLC BSIT / CENRO Field Auditor",
+      altitudeM: 2,
       saplingsPlanted: planted,
       saplingsSurviving: surviving,
       survivalRatePct,
@@ -88,7 +146,8 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
       estimatedCarbonKg,
       notes:
         notes.trim() ||
-        `Orthomosaic survey over ${activeProposal.name} (${activeProposal.barangay}).`,
+        photoAnalysisNote ||
+        `Field survival & canopy audit over ${activeProposal.name} (${activeProposal.barangay}).`,
     });
 
     setNotes("");
@@ -100,13 +159,13 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
         <div style={{ marginBottom: 22 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#2F6F4E", fontSize: 13, fontWeight: 600 }}>
             <Radio size={16} />
-            AERIAL PHOTOGRAMMETRY &amp; SAPLING SURVIVAL TELEMETRY
+            PURE-SOFTWARE CANOPY CV, GIS VIGOR &amp; SAPLING SURVIVAL AUDIT
           </div>
           <h1 style={{ fontFamily: "'Fraunces', serif", fontSize: 28, fontWeight: 700, color: "#16281E", margin: "6px 0 4px" }}>
-            Drone Canopy Growth &amp; Survival Tracker
+            Canopy Growth &amp; Survival Audit
           </h1>
           <p style={{ fontSize: 14, color: "#5F7166", margin: 0 }}>
-            Post-planting drone orthomosaic logs tracking Ormoc City sapling survival rates, crown density coverage, NDVI vigor, and verified CO₂ sequestration.
+            Upload a smartphone field photo for in-browser Greenness (ExG) &amp; Canopy Coverage analysis, log sapling survival counts, and track GIS vegetation vigor across Ormoc City.
           </p>
         </div>
 
@@ -120,9 +179,9 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
           />
           <TelemetryCard
             icon={Camera}
-            label="Logged Drone Flights"
+            label="Logged Field Audits"
             value={droneSurveys.length}
-            sub="Commercial 4K quadcopter flights"
+            sub="Photo CV & survival logs"
           />
           <TelemetryCard
             icon={TreePine}
@@ -132,9 +191,9 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
           />
           <TelemetryCard
             icon={Activity}
-            label="NDVI Vegetation Vigor"
+            label="Vegetation Vigor (ExG/NDVI)"
             value={latestSurvey ? latestSurvey.ndviHealthIndex : "N/A"}
-            sub={latestSurvey ? `${latestSurvey.estimatedCarbonKg} kg CO₂ verified` : "No telemetry yet"}
+            sub={latestSurvey ? `${latestSurvey.estimatedCarbonKg} kg CO₂ verified` : "No audits yet"}
           />
         </div>
 
@@ -173,19 +232,19 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
             >
               {approvedProposals.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} — {p.barangay} ({p.treeCount} target trees)
+                  {p.name} — {(Number(p.size || 0) / 10000).toFixed(2)} ha ({p.treeCount} target trees)
                 </option>
               ))}
             </select>
           ) : (
             <span style={{ fontSize: 12.5, color: "#9C4B3E" }}>
-              Approve a site proposal first to log drone telemetry surveys.
+              Approve a site proposal first to log canopy &amp; survival audits.
             </span>
           )}
         </div>
 
         <div className="roots-two-col" style={{ display: "grid", gridTemplateColumns: "1fr 1.15fr", gap: 20, alignItems: "start" }}>
-          {/* Log New Drone Survey Form */}
+          {/* Log New Canopy & Survival Audit Form */}
           <form
             onSubmit={handleSubmitSurvey}
             style={{
@@ -199,13 +258,32 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
             }}
           >
             <h3 style={{ fontFamily: "'Fraunces', serif", fontSize: 17, margin: 0, color: "#18261E" }}>
-              Log Aerial Survey Telemetry
+              Log Canopy &amp; Survival Audit
             </h3>
+
+            {/* In-Browser Photo Canopy Analyzer */}
+            <div style={{ background: "#F5F8F4", border: "1px dashed #9FC29A", borderRadius: 9, padding: "10px 12px" }}>
+              <label style={{ fontSize: 11.5, fontWeight: 600, color: "#1B3A2B", display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                <Upload size={14} color="#2F6F4E" />
+                In-Browser Photo Canopy Analyzer (Optional)
+              </label>
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ fontSize: 11.5, width: "100%" }} />
+              {photoPreviewUrl && (
+                <img
+                  src={photoPreviewUrl}
+                  alt="Field canopy preview"
+                  style={{ marginTop: 8, maxHeight: 90, borderRadius: 6, objectFit: "cover", border: "1px solid #D5E2D2" }}
+                />
+              )}
+              {photoAnalysisNote && (
+                <div style={{ fontSize: 11, color: "#2F6F4E", fontWeight: 600, marginTop: 4 }}>{photoAnalysisNote}</div>
+              )}
+            </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 8 }}>
               <div>
                 <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
-                  Drone Hardware
+                  Verification Method / Device
                 </label>
                 <input
                   type="text"
@@ -216,7 +294,7 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
               </div>
               <div>
                 <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
-                  Survey Date
+                  Audit Date
                 </label>
                 <input
                   type="date"
@@ -228,31 +306,16 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 8 }}>
-              <div>
-                <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
-                  Pilot / Operator
-                </label>
-                <input
-                  type="text"
-                  value={pilotName}
-                  onChange={(e) => setPilotName(e.target.value)}
-                  style={{ width: "100%", padding: "7px 9px", borderRadius: 7, border: "1px solid #C7D4C3", fontSize: 12.5 }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
-                  Altitude (m)
-                </label>
-                <input
-                  type="number"
-                  min={15}
-                  max={120}
-                  value={altitudeM}
-                  onChange={(e) => setAltitudeM(e.target.value)}
-                  style={{ width: "100%", padding: "7px 9px", borderRadius: 7, border: "1px solid #C7D4C3", fontSize: 12.5 }}
-                />
-              </div>
+            <div>
+              <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
+                Field Auditor / Coordinator
+              </label>
+              <input
+                type="text"
+                value={pilotName}
+                onChange={(e) => setPilotName(e.target.value)}
+                style={{ width: "100%", padding: "7px 9px", borderRadius: 7, border: "1px solid #C7D4C3", fontSize: 12.5 }}
+              />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -299,7 +362,7 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
               </div>
               <div>
                 <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
-                  NDVI Health Index (0-1)
+                  Vegetation Vigor (0-1)
                 </label>
                 <input
                   type="number"
@@ -315,7 +378,7 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
 
             <div>
               <label style={{ fontSize: 11.5, fontWeight: 600, color: "#3A4B3E", display: "block", marginBottom: 3 }}>
-                Photogrammetry Observations
+                Field Observations
               </label>
               <textarea
                 rows={2}
@@ -366,19 +429,19 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
               }}
             >
               <Plus size={15} />
-              Save Drone Survey Telemetry
+              Save Canopy &amp; Survival Audit
             </button>
           </form>
 
-          {/* Survey History & Survival Bars */}
+          {/* Audit History & Survival Bars */}
           <div style={{ background: "#FFFFFF", borderRadius: 12, border: "1px solid #DFE7DD", padding: "18px 20px" }}>
             <h3 style={{ fontFamily: "'Fraunces', serif", fontSize: 17, margin: "0 0 12px", color: "#18261E" }}>
-              Aerial Survey History &amp; Survival Telemetry
+              Audit History &amp; Survival Telemetry
             </h3>
 
             {siteSurveys.length === 0 ? (
               <div style={{ padding: "28px 16px", textAlign: "center", fontSize: 13, color: "#7B8C80", background: "#F8FAF7", borderRadius: 8 }}>
-                No drone survey records logged for this site yet.
+                No canopy &amp; survival audits logged for this site yet.
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -396,7 +459,7 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
                       <div>
                         <strong style={{ fontSize: 13.5, color: "#18261E" }}>{s.surveyDate}</strong>
                         <span style={{ fontSize: 11.5, color: "#6A7B70", marginLeft: 8 }}>
-                          {s.droneModel} · {s.altitudeM}m AGL
+                          {s.droneModel}
                         </span>
                       </div>
                       <span
@@ -413,7 +476,6 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
                       </span>
                     </div>
 
-                    {/* Survival & Canopy Bars */}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
                       <div>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#5F7166", marginBottom: 3 }}>
@@ -435,10 +497,10 @@ export default function DroneTelemetryModule({ proposals, droneSurveys, onAddDro
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, fontSize: 11.5, color: "#3A4B3E", marginBottom: 6 }}>
-                      <span>NDVI: <strong>{s.ndviHealthIndex}</strong></span>
+                    <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 11.5, color: "#3A4B3E", marginBottom: 6 }}>
+                      <span>Vigor: <strong>{s.ndviHealthIndex}</strong></span>
                       <span>Verified Carbon: <strong>{s.estimatedCarbonKg} kg CO₂/yr</strong></span>
-                      <span>Pilot: {s.pilotName}</span>
+                      <span>Auditor: {s.pilotName}</span>
                     </div>
 
                     {s.notes && (

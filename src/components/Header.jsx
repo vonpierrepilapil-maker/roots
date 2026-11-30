@@ -137,7 +137,7 @@ export default function Header({
         {[
           { id: "map", label: "Interactive Map", icon: MapIcon },
           { id: "volunteers", label: "Volunteer & QR", icon: QrCode },
-          { id: "telemetry", label: "Drone Telemetry", icon: Radio },
+          { id: "telemetry", label: "Canopy & Survival", icon: Radio },
           { id: "analytics", label: "Impact Dashboard", icon: BarChart3 },
           { id: "species", label: "Field Guide", icon: BookOpen },
         ].map(({ id, label, icon: Icon }) => {

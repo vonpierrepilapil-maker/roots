@@ -104,7 +104,7 @@ export default function ImpactDashboard({ proposals, attendance = [], droneSurve
             icon={Trees}
             label="Total Pledged Trees"
             value={totalTrees.toLocaleString()}
-            sub={`${totalAreaM2.toLocaleString()} m² Ormoc canopy cover`}
+            sub={`${(totalAreaM2 / 10000).toFixed(2)} ha (${totalAreaM2.toLocaleString()} m²) Ormoc canopy`}
             color="#2F6F4E"
           />
           <KpiCard
@@ -136,8 +136,8 @@ export default function ImpactDashboard({ proposals, attendance = [], droneSurve
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <Radio size={20} color="#2F6F4E" />
               <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#18261E" }}>Drone-Verified Sapling Survival</div>
-                <div style={{ fontSize: 11.5, color: "#6A7B70" }}>{droneSurveys.length} aerial orthomosaic surveys logged in Ormoc</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#18261E" }}>Verified Sapling Survival</div>
+                <div style={{ fontSize: 11.5, color: "#6A7B70" }}>{droneSurveys.length} canopy &amp; survival audits logged in Ormoc</div>
               </div>
             </div>
             <span style={{ fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 700, color: "#2F6F4E" }}>

@@ -122,7 +122,7 @@ export default function DetailPanel({
           <span>•</span>
           <span>{proposal.parcel?.label}</span>
           <span>•</span>
-          <span>{proposal.size} m²</span>
+          <span>{(Number(proposal.size || 0) / 10000).toFixed(2)} ha ({proposal.size} m²)</span>
         </div>
 
         <div style={{ fontSize: 11.5, color: "#7B8C80", marginTop: 3 }}>

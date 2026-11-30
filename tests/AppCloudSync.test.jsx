@@ -221,9 +221,9 @@ describe("App.jsx cloud write tracking & error handling", () => {
     expect(screen.getByText("Offline Volunteer")).toBeInTheDocument();
     expect(localStorage.getItem("roots_pending_cloud_sync_v1")).toBe("1");
 
-    // 4. Drone survey failure
-    fireEvent.click(screen.getByRole("button", { name: /drone telemetry/i }));
-    fireEvent.click(screen.getByRole("button", { name: /save drone survey telemetry/i }));
+    // 4. Canopy & Survival audit failure
+    fireEvent.click(screen.getByRole("button", { name: /canopy & survival/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save canopy & survival audit/i }));
 
     await waitFor(() => {
       expect(

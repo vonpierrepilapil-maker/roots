@@ -250,3 +250,34 @@ export function inferOrmocSector(lat, lng) {
     stormwaterPriority: nearest.stormwaterPriority,
   };
 }
+
+/**
+ * Computes geodesic polygon area in square meters (m²) from [lat, lng] vertices.
+ */
+export function calculatePolygonAreaM2(latLngs = []) {
+  if (!Array.isArray(latLngs) || latLngs.length < 3) return 0;
+  const EARTH_RADIUS_M = 6378137;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  let total = 0;
+
+  for (let i = 0; i < latLngs.length; i++) {
+    const [lat1, lng1] = latLngs[i];
+    const [lat2, lng2] = latLngs[(i + 1) % latLngs.length];
+    total +=
+      toRad(lng2 - lng1) *
+      (2 + Math.sin(toRad(lat1)) + Math.sin(toRad(lat2)));
+  }
+
+  return Math.round(Math.abs((total * EARTH_RADIUS_M * EARTH_RADIUS_M) / 2));
+}
+
+export function m2ToHectares(m2) {
+  const num = Number(m2);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Number((num / 10000).toFixed(4));
+}
+
+export function formatHectares(m2) {
+  const ha = m2ToHectares(m2);
+  return `${ha.toFixed(2)} ha`;
+}

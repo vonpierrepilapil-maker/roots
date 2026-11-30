@@ -341,13 +341,14 @@ export default function App() {
 
   function handlePlaceCustomPin(customParcel) {
     cleanupUnsubmittedDraftParcel(draftParcel);
+    const initialSize = customParcel.measuredAreaM2 || 350;
     setCustomParcels((prev) => [...prev, customParcel]);
     setDraftParcel(customParcel);
     setDraftName(`${customParcel.barangay || "Ormoc"} Pocket Grove`);
-    setDraftSize(350);
+    setDraftSize(initialSize);
     setDraftNotes("Resident designated reforestation parcel within Ormoc City.");
     setToast({
-      message: `Ormoc pin placed in ${customParcel.barangay || "Ormoc City"} (${Number(customParcel.lat).toFixed(4)}°N, ${Number(customParcel.lng).toFixed(4)}°E).`,
+      message: `Ormoc site placed in ${customParcel.barangay || "Ormoc City"} (${(initialSize / 10000).toFixed(2)} ha · ${Number(customParcel.lat).toFixed(4)}°N, ${Number(customParcel.lng).toFixed(4)}°E).`,
       type: "info",
     });
   }

@@ -28,9 +28,9 @@ describe("ROOTS Ormoc City App Component Integration Tests", () => {
     fireEvent.click(screen.getByRole("button", { name: /volunteer & qr/i }));
     expect(screen.getByText("Planting Drives & QR Attendance Ledger")).toBeInTheDocument();
 
-    // Drone Telemetry
-    fireEvent.click(screen.getByRole("button", { name: /drone telemetry/i }));
-    expect(screen.getByText("Drone Canopy Growth & Survival Tracker")).toBeInTheDocument();
+    // Canopy & Survival
+    fireEvent.click(screen.getByRole("button", { name: /canopy & survival/i }));
+    expect(screen.getByText("Canopy Growth & Survival Audit")).toBeInTheDocument();
 
     // Impact Dashboard
     fireEvent.click(screen.getByRole("button", { name: /impact dashboard/i }));
@@ -224,9 +224,9 @@ describe("ROOTS Ormoc City App Component Integration Tests", () => {
       expect(screen.getByText(/Duplicate QR check-in blocked/i)).toBeInTheDocument();
     });
 
-    // Drone survey logging
-    fireEvent.click(screen.getByRole("button", { name: /drone telemetry/i }));
-    fireEvent.click(screen.getByRole("button", { name: /save drone survey telemetry/i }));
+    // Canopy & Survival audit logging
+    fireEvent.click(screen.getByRole("button", { name: /canopy & survival/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save canopy & survival audit/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/Drone survey saved:/i)).toBeInTheDocument();
@@ -308,9 +308,9 @@ describe("ROOTS Ormoc City App Component Integration Tests", () => {
     fireEvent.click(screen.getByRole("button", { name: /volunteer & qr/i }));
     expect(screen.queryByText(/Ormoc Plaza & Real St. NSTP Planting Drive/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /drone telemetry/i }));
+    fireEvent.click(screen.getByRole("button", { name: /canopy & survival/i }));
     expect(
-      screen.getByText(/Approve a site proposal first to log drone telemetry surveys/i)
+      screen.getByText(/Approve a site proposal first to log canopy & survival audits/i)
     ).toBeInTheDocument();
   });
 
@@ -365,10 +365,10 @@ describe("ROOTS Ormoc City App Component Integration Tests", () => {
     });
 
     // Zero NDVI is preserved instead of falling back to 0.72
-    fireEvent.click(screen.getByRole("button", { name: /drone telemetry/i }));
+    fireEvent.click(screen.getByRole("button", { name: /canopy & survival/i }));
     const ndviInput = screen.getByDisplayValue("0.78");
     fireEvent.change(ndviInput, { target: { value: "0" } });
-    fireEvent.click(screen.getByRole("button", { name: /save drone survey telemetry/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save canopy & survival audit/i }));
     await waitFor(() => {
       expect(screen.getByText(/Drone survey saved:/i)).toBeInTheDocument();
     });

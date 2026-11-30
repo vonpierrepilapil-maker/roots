@@ -156,25 +156,47 @@ export default function DraftForm({
         </div>
       )}
 
-      {/* Planting Area Slider */}
+      {/* Planting Area (Hectares & m²) */}
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, marginBottom: 4 }}>
           <span style={{ fontWeight: 600, color: "#3A4B3E" }}>Planting Area</span>
-          <span style={{ fontWeight: 700, color: "#2F6F4E" }}>{size} m²</span>
+          <span style={{ fontWeight: 700, color: "#2F6F4E" }}>
+            {(Number(size) / 10000).toFixed(2)} ha ({Number(size).toLocaleString()} m²)
+          </span>
         </div>
-        <input
-          type="range"
-          min={80}
-          max={1200}
-          step={10}
-          value={size}
-          onChange={(e) => setSize(Number(e.target.value))}
-          style={{ width: "100%", accentColor: "#2F6F4E" }}
-        />
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 110px", gap: 8, alignItems: "center" }}>
+          <input
+            type="range"
+            min={80}
+            max={Math.max(1200, Number(size) || 1200)}
+            step={10}
+            value={size}
+            onChange={(e) => setSize(Number(e.target.value))}
+            style={{ width: "100%", accentColor: "#2F6F4E" }}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <input
+              type="number"
+              aria-label="Area in hectares"
+              min={0.01}
+              max={5}
+              step={0.01}
+              value={Number((Number(size || 0) / 10000).toFixed(2))}
+              onChange={(e) => {
+                const ha = Number(e.target.value);
+                if (Number.isFinite(ha) && ha > 0) {
+                  setSize(Math.min(50000, Math.max(20, Math.round(ha * 10000))));
+                }
+              }}
+              style={{ width: "100%", padding: "4px 6px", borderRadius: 6, border: "1px solid #C7D4C3", fontSize: 12 }}
+            />
+            <span style={{ fontSize: 11, fontWeight: 600, color: "#5F7166" }}>ha</span>
+          </div>
+        </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, color: "#8A9A90", marginTop: 2 }}>
-          <span>80 m² (Pocket)</span>
-          <span>600 m² (Grove)</span>
-          <span>1,200 m² (Watershed)</span>
+          <span>0.01 ha (Pocket)</span>
+          <span>0.06 ha (Grove)</span>
+          <span>0.12+ ha (Watershed)</span>
         </div>
       </div>
 

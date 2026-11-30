@@ -5,6 +5,8 @@ import {
   inferOrmocSector,
   svgToLatLng,
   latLngToSvg,
+  calculatePolygonAreaM2,
+  m2ToHectares,
 } from "../src/data/ormocGeo.js";
 import { PARCELS, PARK } from "../src/data/parcels.js";
 

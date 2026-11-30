@@ -31,6 +31,8 @@ import {
   svgToLatLng,
   latLngToSvg,
   inferOrmocSector,
+  calculatePolygonAreaM2,
+  m2ToHectares,
 } from "../data/ormocGeo.js";
 
 const ORMOC_QUICK_SECTORS = [
@@ -58,6 +60,8 @@ export default function MapCanvas({
   const [showHeatMap, setShowHeatMap] = useState(false);
   const [showSoilOverlay, setShowSoilOverlay] = useState(false);
   const [isPlacingCustomPin, setIsPlacingCustomPin] = useState(false);
+  const [isMeasuringHectares, setIsMeasuringHectares] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState([]);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [selectedSector, setSelectedSector] = useState("0");
 
@@ -70,6 +74,8 @@ export default function MapCanvas({
   useEffect(() => {
     if (role !== "submitter") {
       setIsPlacingCustomPin(false);
+      setIsMeasuringHectares(false);
+      setMeasurePoints([]);
     }
   }, [role]);
 
@@ -80,6 +86,7 @@ export default function MapCanvas({
     onOutOfBoundsClick,
     role,
     isPlacingCustomPin,
+    isMeasuringHectares,
   });
 
   useEffect(() => {
@@ -90,6 +97,7 @@ export default function MapCanvas({
       onOutOfBoundsClick,
       role,
       isPlacingCustomPin,
+      isMeasuringHectares,
     };
   }, [
     onSelectProposal,
@@ -98,6 +106,7 @@ export default function MapCanvas({
     onOutOfBoundsClick,
     role,
     isPlacingCustomPin,
+    isMeasuringHectares,
   ]);
 
   const occupiedParcelIds = new Set(proposals.map((p) => p.parcelId));
@@ -123,9 +132,13 @@ export default function MapCanvas({
     overlayGroupRef.current = overlayGroup;
 
     map.on("click", (e) => {
-      const { isPlacingCustomPin: placing, onPlaceCustomPin: placePin, onOutOfBoundsClick: outOfBounds } =
-        callbacksRef.current;
-      if (!placing) return;
+      const {
+        isPlacingCustomPin: placing,
+        isMeasuringHectares: measuring,
+        onPlaceCustomPin: placePin,
+        onOutOfBoundsClick: outOfBounds,
+      } = callbacksRef.current;
+      if (!placing && !measuring) return;
 
       const lat = Number(e.latlng.lat.toFixed(5));
       const lng = Number(e.latlng.lng.toFixed(5));
@@ -135,8 +148,14 @@ export default function MapCanvas({
         return;
       }
 
-      const sector = inferOrmocSector(lat, lng);
       const svgPt = latLngToSvg(lat, lng);
+
+      if (measuring) {
+        setMeasurePoints((prev) => [...prev, { lat, lng, x: svgPt.x, y: svgPt.y }]);
+        return;
+      }
+
+      const sector = inferOrmocSector(lat, lng);
 
       const customParcel = {
         id: "custom_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -270,7 +289,7 @@ export default function MapCanvas({
         dashArray: isDraftingThis ? undefined : "4 3",
         fillColor: showSoilOverlay ? soilMeta.color : isDraftingThis ? "#FEF3C7" : "#FFFFFF",
         fillOpacity: showSoilOverlay ? 0.5 : 0.92,
-        interactive: !isPlacingCustomPin,
+        interactive: !isPlacingCustomPin && !isMeasuringHectares,
       });
 
       marker.bindTooltip(
@@ -281,7 +300,7 @@ export default function MapCanvas({
       if (isClickable) {
         marker.on("click", (ev) => {
           L.DomEvent.stopPropagation(ev);
-          if (callbacksRef.current.isPlacingCustomPin) return;
+          if (callbacksRef.current.isPlacingCustomPin || callbacksRef.current.isMeasuringHectares) return;
           callbacksRef.current.onSelectDraftParcel(pc);
         });
       }
@@ -317,7 +336,7 @@ export default function MapCanvas({
         weight: 2.5,
         fillColor: meta.color,
         fillOpacity: 0.96,
-        interactive: !isPlacingCustomPin,
+        interactive: !isPlacingCustomPin && !isMeasuringHectares,
       });
 
       pin.bindTooltip(`${p.name} (${meta.label})`, {
@@ -329,7 +348,7 @@ export default function MapCanvas({
 
       pin.on("click", (ev) => {
         L.DomEvent.stopPropagation(ev);
-        if (callbacksRef.current.isPlacingCustomPin) return;
+        if (callbacksRef.current.isPlacingCustomPin || callbacksRef.current.isMeasuringHectares) return;
         callbacksRef.current.onSelectProposal(p.id);
       });
 
@@ -338,6 +357,40 @@ export default function MapCanvas({
         pin.bringToFront();
       }
     });
+
+    // 6. Active Hectare Measurement Polygon & Vertices
+    if (measurePoints.length > 0) {
+      const latLngs = measurePoints.map((pt) => [pt.lat, pt.lng]);
+      if (measurePoints.length >= 3) {
+        L.polygon(latLngs, {
+          color: "#D97706",
+          weight: 2.5,
+          dashArray: "5 4",
+          fillColor: "#F59E0B",
+          fillOpacity: 0.22,
+          interactive: false,
+        }).addTo(group);
+      } else if (measurePoints.length === 2) {
+        L.polyline(latLngs, {
+          color: "#D97706",
+          weight: 2.5,
+          dashArray: "5 4",
+          interactive: false,
+        }).addTo(group);
+      }
+      measurePoints.forEach((pt, idx) => {
+        L.circleMarker([pt.lat, pt.lng], {
+          radius: 5.5,
+          color: "#FFFFFF",
+          weight: 2,
+          fillColor: "#D97706",
+          fillOpacity: 1,
+          interactive: false,
+        })
+          .bindTooltip(`Pt ${idx + 1}`, { direction: "top" })
+          .addTo(group);
+      });
+    }
   }, [
     mapMode,
     parcels,
@@ -348,6 +401,8 @@ export default function MapCanvas({
     showHeatMap,
     showSoilOverlay,
     isPlacingCustomPin,
+    isMeasuringHectares,
+    measurePoints,
   ]);
 
   // Smoothly pan Leaflet map when user selects a different proposal in the list
@@ -367,9 +422,48 @@ export default function MapCanvas({
     }
   }, [selectedId, mapMode, proposals, parcels]);
 
+  const measuredAreaM2 = calculatePolygonAreaM2(measurePoints.map((pt) => [pt.lat, pt.lng]));
+  const measuredHectares = m2ToHectares(measuredAreaM2);
+
+  function handleFinalizeMeasuredArea() {
+    if (measurePoints.length < 3) return;
+    const avgLat = Number(
+      (measurePoints.reduce((sum, pt) => sum + pt.lat, 0) / measurePoints.length).toFixed(5)
+    );
+    const avgLng = Number(
+      (measurePoints.reduce((sum, pt) => sum + pt.lng, 0) / measurePoints.length).toFixed(5)
+    );
+    const sector = inferOrmocSector(avgLat, avgLng);
+    const svgPt = latLngToSvg(avgLat, avgLng);
+    const safeAreaM2 = Math.min(50000, Math.max(80, measuredAreaM2 || 400));
+
+    const customParcel = {
+      id: "custom_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      x: Math.max(20, Math.min(svgPt.x - 55, 770)),
+      y: Math.max(20, Math.min(svgPt.y - 40, 500)),
+      w: 110,
+      h: 80,
+      lat: avgLat,
+      lng: avgLng,
+      soil: sector.soil,
+      label: `Surveyed ${m2ToHectares(safeAreaM2).toFixed(2)} ha (${sector.barangay})`,
+      barangay: sector.barangay,
+      zone: sector.zone,
+      heatIslandIndex: sector.heatIslandIndex,
+      stormwaterPriority: sector.stormwaterPriority,
+      maxAreaM2: safeAreaM2,
+      measuredAreaM2: safeAreaM2,
+      isCustom: true,
+    };
+
+    setIsMeasuringHectares(false);
+    setMeasurePoints([]);
+    onPlaceCustomPin(customParcel);
+  }
+
   // Schematic SVG map click handler (offline vector mode & tests)
   function handleSvgMapClick(e) {
-    if (!isPlacingCustomPin) return;
+    if (!isPlacingCustomPin && !isMeasuringHectares) return;
 
     let x, y;
     const svgElem = e.currentTarget;
@@ -405,6 +499,11 @@ export default function MapCanvas({
     const coords = svgToLatLng(x, y);
     if (isSvgPointInOrmocBay(x, y) || !isWithinOrmoc(coords.lat, coords.lng)) {
       if (onOutOfBoundsClick) onOutOfBoundsClick(coords.lat, coords.lng);
+      return;
+    }
+
+    if (isMeasuringHectares) {
+      setMeasurePoints((prev) => [...prev, { lat: coords.lat, lng: coords.lng, x, y }]);
       return;
     }
 
@@ -513,6 +612,10 @@ export default function MapCanvas({
               <strong style={{ color: "#FDE047" }}>
                 Click anywhere inside Ormoc City to place your custom planting site!
               </strong>
+            ) : isMeasuringHectares ? (
+              <strong style={{ color: "#FDE047" }}>
+                Click 3+ boundary points inside Ormoc City to measure hectares ({measurePoints.length} pts · {measuredHectares.toFixed(2)} ha)
+              </strong>
             ) : role === "submitter" ? (
               "Ormoc City Grid: Click a parcel or pin a site within Ormoc City to propose."
             ) : (
@@ -531,26 +634,60 @@ export default function MapCanvas({
           }}
         >
           {role === "submitter" && (
-            <button
-              onClick={() => setIsPlacingCustomPin(!isPlacingCustomPin)}
-              className="roots-btn"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "6px 11px",
-                borderRadius: 8,
-                background: isPlacingCustomPin ? "#D97706" : "#FFFFFF",
-                color: isPlacingCustomPin ? "#FFFFFF" : "#1B3A2B",
-                border: "1px solid #D1DDD0",
-                fontSize: 11.5,
-                fontWeight: 600,
-                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-              }}
-            >
-              <PlusCircle size={13.5} />
-              {isPlacingCustomPin ? "Cancel Pin Mode" : "Pin Custom Site"}
-            </button>
+            <>
+              <button
+                onClick={() => {
+                  setIsMeasuringHectares(false);
+                  setMeasurePoints([]);
+                  setIsPlacingCustomPin(!isPlacingCustomPin);
+                }}
+                className="roots-btn"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "6px 11px",
+                  borderRadius: 8,
+                  background: isPlacingCustomPin ? "#D97706" : "#FFFFFF",
+                  color: isPlacingCustomPin ? "#FFFFFF" : "#1B3A2B",
+                  border: "1px solid #D1DDD0",
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                }}
+              >
+                <PlusCircle size={13.5} />
+                {isPlacingCustomPin ? "Cancel Pin Mode" : "Pin Custom Site"}
+              </button>
+
+              <button
+                onClick={() => {
+                  setIsPlacingCustomPin(false);
+                  if (isMeasuringHectares) {
+                    setIsMeasuringHectares(false);
+                    setMeasurePoints([]);
+                  } else {
+                    setIsMeasuringHectares(true);
+                  }
+                }}
+                className="roots-btn"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "6px 11px",
+                  borderRadius: 8,
+                  background: isMeasuringHectares ? "#B45309" : "#FFFFFF",
+                  color: isMeasuringHectares ? "#FFFFFF" : "#1B3A2B",
+                  border: "1px solid #D1DDD0",
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                }}
+              >
+                {isMeasuringHectares ? "Cancel Measure" : "Measure Hectare"}
+              </button>
+            </>
           )}
 
           <button
@@ -647,6 +784,58 @@ export default function MapCanvas({
         </div>
       </div>
 
+      {/* Hectare Survey Action Bar */}
+      {isMeasuringHectares && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+            padding: "7px 12px",
+            borderRadius: 9,
+            background: "#FFFBEB",
+            border: "1px solid #FCD34D",
+            fontSize: 12,
+            color: "#78350F",
+          }}
+        >
+          <span>
+            <strong>Surveyed Area:</strong> {measuredHectares.toFixed(2)} ha ({measuredAreaM2.toLocaleString()} m²) · {measurePoints.length} boundary {measurePoints.length === 1 ? "point" : "points"}
+          </span>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button
+              type="button"
+              onClick={() => setMeasurePoints((prev) => prev.slice(0, -1))}
+              disabled={measurePoints.length === 0}
+              className="roots-btn"
+              style={{ padding: "4px 9px", borderRadius: 6, background: "#FFFFFF", border: "1px solid #F59E0B", color: "#92400E", fontSize: 11.5, fontWeight: 600 }}
+            >
+              Undo Point
+            </button>
+            <button
+              type="button"
+              onClick={() => setMeasurePoints([])}
+              disabled={measurePoints.length === 0}
+              className="roots-btn"
+              style={{ padding: "4px 9px", borderRadius: 6, background: "#FFFFFF", border: "1px solid #F59E0B", color: "#92400E", fontSize: 11.5, fontWeight: 600 }}
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={handleFinalizeMeasuredArea}
+              disabled={measurePoints.length < 3}
+              className="roots-btn"
+              style={{ padding: "4px 11px", borderRadius: 6, background: measurePoints.length >= 3 ? "#2F6F4E" : "#CBD5E1", color: "#FFFFFF", fontSize: 11.5, fontWeight: 600 }}
+            >
+              Use Surveyed Area ({measuredHectares.toFixed(2)} ha)
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Map Viewport */}
       <div
         className="roots-map-viewport"
@@ -660,14 +849,14 @@ export default function MapCanvas({
           alignItems: "center",
           justifyContent: "center",
           position: "relative",
-          cursor: isPlacingCustomPin ? "crosshair" : "default",
+          cursor: isPlacingCustomPin || isMeasuringHectares ? "crosshair" : "default",
         }}
       >
         {mapMode === "gis" ? (
           <div
             ref={leafletContainerRef}
             data-testid="roots-leaflet-map"
-            className={`roots-leaflet-map-el ${isPlacingCustomPin ? "roots-pinning-cursor" : ""}`}
+            className={`roots-leaflet-map-el ${isPlacingCustomPin || isMeasuringHectares ? "roots-pinning-cursor" : ""}`}
             style={{
               width: "100%",
               height: "100%",
@@ -676,7 +865,7 @@ export default function MapCanvas({
               borderRadius: 14,
               border: "1px solid #D8E3D4",
               boxShadow: "0 8px 24px -4px rgba(0, 0, 0, 0.08)",
-              cursor: isPlacingCustomPin ? "crosshair" : "grab",
+              cursor: isPlacingCustomPin || isMeasuringHectares ? "crosshair" : "grab",
             }}
           />
         ) : (
@@ -993,6 +1182,32 @@ export default function MapCanvas({
                 </g>
               );
             })}
+            {measurePoints.length > 0 && (
+              <g style={{ pointerEvents: "none" }}>
+                {measurePoints.length >= 3 ? (
+                  <polygon
+                    points={measurePoints.map((pt) => `${pt.x},${pt.y}`).join(" ")}
+                    fill="rgba(245, 158, 11, 0.22)"
+                    stroke="#D97706"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                  />
+                ) : measurePoints.length === 2 ? (
+                  <line
+                    x1={measurePoints[0].x}
+                    y1={measurePoints[0].y}
+                    x2={measurePoints[1].x}
+                    y2={measurePoints[1].y}
+                    stroke="#D97706"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                  />
+                ) : null}
+                {measurePoints.map((pt, idx) => (
+                  <circle key={idx} cx={pt.x} cy={pt.y} r={5} fill="#D97706" stroke="#FFFFFF" strokeWidth={2} />
+                ))}
+              </g>
+            )}
           </svg>
         )}
 
