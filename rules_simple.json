@@ -1,0 +1,110 @@
+[
+  {
+    "find": "[TITLE OF YOUR RESEARCH STUDY]",
+    "replace": "ROOTS: AN AI-ASSISTED TREE SURVIVAL AND ECOLOGICAL INTELLIGENCE PORTAL FOR REFORESTATION LOGISTICS AND CANOPY TELEMETRY"
+  },
+  {
+    "find": "[Year Level] ([Section])",
+    "replace": "4th Year (BSIT 4A)"
+  },
+  {
+    "find": "[Write one broad question your study will answer, e.g., How can a … system improve … at …?]",
+    "replace": "How can a hybrid web and mobile-based ecological intelligence and management portal improve reforestation site selection, volunteer coordination, and sapling survival tracking in Ormoc City?"
+  },
+  {
+    "find": "[Current process – How is … currently done at …?]",
+    "replace": "How are reforestation site selection, municipal parcel approval, and volunteer tree planting drives currently conducted in Ormoc City?"
+  },
+  {
+    "find": "[Problems – What problems do users encounter in the current process?]",
+    "replace": "What problems do municipal foresters, NGO coordinators, and student volunteers encounter in the current manual setup regarding planning, logistics, and follow-up monitoring?"
+  },
+  {
+    "find": "[Requirements – What features and requirements do the users need?]",
+    "replace": "What functional and non-functional requirements do the stakeholders need to streamline site proposals, volunteer slot management, and ecological tracking?"
+  },
+  {
+    "find": "[Study-specific question – A question unique to your study, e.g., what a special feature or AI component may and may not do.]",
+    "replace": "How can an AI species-to-soil matching engine and drone aerial canopy telemetry be integrated into the portal to ensure optimal sapling survival and verifiable carbon sequestration while maintaining strict Human-in-the-Loop administrative oversight?"
+  },
+  {
+    "find": "[quality characteristics, e.g., functional suitability, usability, reliability, and security]",
+    "replace": "functional suitability, performance efficiency, usability, reliability, and security"
+  },
+  {
+    "find": "[To develop/design … for … (one sentence that matches your central question).]",
+    "replace": "To develop and evaluate ROOTS: a hybrid web and mobile-based Tree Survival and Ecological Intelligence Portal for managing reforestation site proposals, volunteer operations, and drone-assisted survival tracking in Ormoc City."
+  },
+  {
+    "find": "[Objective that answers SOP 1, e.g., To describe the current … process and its problems.]",
+    "replace": "To describe the current reforestation site proposal, volunteer coordination, and tree monitoring processes in Ormoc City and determine the difficulties encountered by stakeholders."
+  },
+  {
+    "find": "[Objective that answers SOPs 2–3, e.g., To identify the functional and non-functional requirements of the users.]",
+    "replace": "To identify the functional and non-functional requirements of municipal foresters, NGO coordinators, and student volunteers for an integrated digital reforestation system."
+  },
+  {
+    "find": "[Objective for development, e.g., To design and develop a system with … (list the main features).]",
+    "replace": "To design and develop the ROOTS portal with an interactive cartographic map, an AI species-soil matching engine, QR-code volunteer attendance tracking, and a drone-assisted canopy growth telemetry dashboard."
+  },
+  {
+    "find": "[name of model or theory, e.g., Input-Process-Output (IPO) model]",
+    "replace": "Input-Process-Output (IPO) model"
+  },
+  {
+    "find": "[briefly explain what the model describes]",
+    "replace": "which explains how system requirements and empirical environmental data are transformed through software engineering and algorithmic processing into a functional, validated platform."
+  },
+  {
+    "find": "[knowledge, software, and hardware requirements]",
+    "replace": "knowledge requirements (soil classification criteria, native tree botany, urban heat island indices, ISO/IEC 25010 metrics), software requirements (React, Vite, React Native/Expo, Supabase PostgreSQL, Python OpenCV photogrammetry), and hardware requirements (client PCs, smartphones with cameras, commercial quadcopter drone, and digital soil test kits)."
+  },
+  {
+    "find": "[activities, e.g., requirements gathering, design, development, testing, and evaluation]",
+    "replace": "the Agile Scrum development lifecycle, including requirements gathering, UI/UX prototyping, database schema engineering, algorithmic scoring development, QR-code mobile scanner integration, drone aerial surveying, and ISO/IEC 25010 software quality evaluation."
+  },
+  {
+    "find": "[the expected system or product and its accompanying outputs]",
+    "replace": "the functional ROOTS Web and Mobile Portal, certified proposal dossiers, live survival telemetry dashboards, and the capstone manuscript."
+  },
+  {
+    "find": "[Explain how feedback returns to the input stage, if applicable.]",
+    "replace": "Continuous user feedback from foresters and volunteers during sprint testing returns to the input stage to drive iterative system refinements."
+  },
+  {
+    "find": "[Title of Your Conceptual Framework]",
+    "replace": "Conceptual Framework of the Study (Input - Process - Output Model)"
+  },
+  {
+    "find": "[Permission – e.g., A permission letter will be submitted to … requesting approval to gather data at …]",
+    "replace": "A formal permission letter will be submitted to the Office of the City Mayor and the CENRO Department Head requesting authorization to study current planting processes, conduct soil testing, and perform drone aerial survey sessions in Ormoc City."
+  },
+  {
+    "find": "[Interviews or surveys – with whom, and using what instrument.]",
+    "replace": "Structured interviews will be conducted with CENRO personnel regarding municipal zoning, permitting criteria, and common causes of sapling mortality. Baseline surveys will be administered to volunteer coordinators regarding paper logistics difficulties."
+  },
+  {
+    "find": "[Observation or document review – what will be observed or reviewed, if permitted.]",
+    "replace": "The researchers will observe actual planting activities and review existing manual seedling dispatch forms, paper attendance sheets, and municipal reforestation records."
+  },
+  {
+    "find": "[Follow-up – what will be validated or confirmed with the participants.]",
+    "replace": "Prototype walkthroughs and interactive usability sessions will be conducted with participants to confirm workflow logic and refine system wireframes."
+  },
+  {
+    "find": "[Evaluation – e.g., An ISO/IEC 25010 evaluation questionnaire on a 5-point Likert scale will be given after testing.]",
+    "replace": "Following system deployment and testbed trials, an ISO/IEC 25010 evaluation questionnaire using a 5-point Likert scale and the standardized 10-item System Usability Scale (SUS) will be administered to all participants."
+  },
+  {
+    "find": "[Name of Suggested Adviser]",
+    "replace": "Engr. / Prof. [CICTE Faculty Member]"
+  },
+  {
+    "find": "[Reason / Area of Expertise Alignment]",
+    "replace": "Extensive expertise in Geospatial Information Systems (GIS), Web Application Engineering, and Mobile/Cloud Integration."
+  },
+  {
+    "find": "[Month Day, Year]",
+    "replace": "November 10, 2026"
+  }
+]
