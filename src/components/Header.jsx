@@ -122,7 +122,7 @@ export default function Header({
               {dbBadgeMeta.label}
             </button>
           </div>
-          <div style={{ fontSize: 11, color: "#B8D4C2", marginTop: 2 }}>
+          <div className="roots-header-subtitle" style={{ fontSize: 11, color: "#B8D4C2", marginTop: 2 }}>
             CENRO Ormoc &amp; WLC Reforestation AI
           </div>
         </div>
@@ -130,6 +130,7 @@ export default function Header({
 
       {/* Main Navigation Tabs */}
       <nav
+        className="roots-nav-scroll"
         style={{
           display: "flex",
           background: "rgba(255, 255, 255, 0.1)",
