@@ -281,3 +281,9 @@ export function formatHectares(m2) {
   const ha = m2ToHectares(m2);
   return `${ha.toFixed(2)} ha`;
 }
+
+export function m2ToSqFt(m2) {
+  const num = Number(m2);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.round(num * 10.7639);
+}

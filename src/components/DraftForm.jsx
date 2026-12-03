@@ -161,7 +161,7 @@ export default function DraftForm({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, marginBottom: 4 }}>
           <span style={{ fontWeight: 600, color: "#3A4B3E" }}>Planting Area</span>
           <span style={{ fontWeight: 700, color: "#2F6F4E" }}>
-            {(Number(size) / 10000).toFixed(2)} ha ({Number(size).toLocaleString()} m²)
+            {(Number(size) / 10000).toFixed(2)} ha ({Number(size).toLocaleString()} m² · {Math.round(Number(size) * 10.7639).toLocaleString()} sq ft)
           </span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 110px", gap: 8, alignItems: "center" }}>

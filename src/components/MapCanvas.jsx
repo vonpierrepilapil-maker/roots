@@ -33,6 +33,7 @@ import {
   inferOrmocSector,
   calculatePolygonAreaM2,
   m2ToHectares,
+  m2ToSqFt,
 } from "../data/ormocGeo.js";
 
 const ORMOC_QUICK_SECTORS = [
@@ -876,7 +877,7 @@ export default function MapCanvas({
           }}
         >
           <span>
-            <strong>Surveyed Area:</strong> {measuredHectares.toFixed(2)} ha ({measuredAreaM2.toLocaleString()} m²) · {measurePoints.length} boundary {measurePoints.length === 1 ? "point" : "points"}
+            <strong>Surveyed Area:</strong> {measuredHectares.toFixed(2)} ha ({measuredAreaM2.toLocaleString()} m² · {m2ToSqFt(measuredAreaM2).toLocaleString()} sq ft) · {measurePoints.length} boundary {measurePoints.length === 1 ? "point" : "points"}
           </span>
           <div style={{ display: "flex", gap: 6 }}>
             <button
